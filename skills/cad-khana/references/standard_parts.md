@@ -108,6 +108,32 @@ def lock_nut(size: str = NUT_SIZE) -> Part:
 assembly = Assembly().with_part("nut", lock_nut(), location=Location((0, 0, 10)))
 ```
 
+## A screw's threaded length is drawn at the minor Ø
+
+A `bd_warehouse` screw's threaded length is a cylinder at the thread's
+**minor** diameter: Ø2.459 for an M3, not 3.0. In `simple` mode (the
+default) the thread itself is left out, and with `simple=False` it is a
+second solid beside the body. A nut's simple bore is drawn at the
+**major** diameter, so a simple M3 screw and nut stand 0.27 mm apart all
+round, and a fused screw, nut and washer stack comes out as several
+solids.
+
+Before a screw stands in for its thread in a claim — a hole's
+clearance, a fit, a stack fused into one part — fuse a major-Ø cylinder
+along its threaded length:
+
+```python
+from build123d import Cylinder, Part, Pos
+from bd_warehouse.fastener import SocketHeadCapScrew
+
+def m3_screw(length: float = 16) -> Part:
+    screw = SocketHeadCapScrew("M3-0.5", length, "iso4762")
+    return screw + Pos(0, 0, -length / 2) * Cylinder(3.0 / 2, length)
+```
+
+Leave it drawn as is where the minor Ø is the point, such as a screw in
+a tap-drill hole.
+
 ## Don't inspect bought parts
 
 Skip `inspect()` for anything from `bd_warehouse` — fasteners, bearings,
