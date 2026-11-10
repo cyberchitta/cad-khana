@@ -110,17 +110,18 @@ assembly = Assembly().with_part("nut", lock_nut(), location=Location((0, 0, 10))
 
 ## A screw's threaded length is drawn at the minor Ø
 
-A `bd_warehouse` screw's threaded length is a cylinder at the thread's
-**minor** diameter: Ø2.459 for an M3, not 3.0. In `simple` mode (the
-default) the thread itself is left out, and with `simple=False` it is a
-second solid beside the body. A nut's simple bore is drawn at the
-**major** diameter, so a simple M3 screw and nut stand 0.27 mm apart all
-round, and a fused screw, nut and washer stack comes out as several
-solids.
+`simple=True` (the default) leaves the thread out of both parts: a
+screw's threaded length stops at the thread's **minor** Ø (Ø2.459 for
+an M3), and a nut's bore at the **major** Ø, so a simple screw and nut
+stand 0.27 mm apart all round, the depth the threads would mesh across,
+and a fused screw, nut and washer stack comes out as several solids.
+`simple=False` draws the thread, but as separate solids (34 for an
+M3×16) that make distance and overlap checks 80 to 180 times slower,
+and a threaded screw and nut fuse into an invalid solid.
 
-Before a screw stands in for its thread in a claim — a hole's
-clearance, a fit, a stack fused into one part — fuse a major-Ø cylinder
-along its threaded length:
+For a part a claim measures — a hole's clearance, a fit, a stack fused
+into one part — keep `simple=True` and fuse on the thread's outer
+envelope, a major-Ø cylinder along the threaded length:
 
 ```python
 from build123d import Cylinder, Part, Pos
