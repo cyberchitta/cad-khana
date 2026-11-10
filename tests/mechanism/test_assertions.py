@@ -1564,6 +1564,34 @@ def test_a_keepout_that_selects_no_part_is_an_error():
         _plate().assert_clear_of("plate", _corridor(10), name="m4", excluding=["plate"])
 
 
+def _two_units() -> Assembly:
+    # The corridor drills the sector; the skirt stands 23 mm off it.
+    rig = Assembly().with_part("sector", Box(10, 10, 10))
+    far = Assembly().with_part("skirt", Box(10, 10, 10), location=Location((30, 0, 0)))
+    return Assembly().with_subassembly("rig", rig).with_subassembly("far", far)
+
+
+def test_excluding_a_subassembly_drops_every_part_under_it():
+    (result,) = evaluate(
+        _two_units().assert_clear_of(  # pyright: ignore[reportUnknownMemberType] — keepout is typed Shape[Unknown]
+            ["rig", "far"], _corridor(2), name="d", excluding=["rig"]
+        )
+    )
+    assert result.passed
+    assert result.value is not None and abs(result.value - 23.0) < 1e-6
+    assert result.measured == 1
+
+
+@pytest.mark.parametrize("entry", ["rig.sectr", "far.skirt"])
+def test_excluding_an_entry_that_names_no_held_part_is_an_error(entry: str):
+    # A typo, and a real part the claim does not hold: either one,
+    # accepted, would drop nothing and say nothing.
+    with pytest.raises(ValueError, match=f"excluding {entry} names no part"):
+        _two_units().assert_clear_of(  # pyright: ignore[reportUnknownMemberType] — keepout is typed Shape[Unknown]
+            "rig", _corridor(2), name="d", excluding=[entry]
+        )
+
+
 def test_an_inline_keepout_needs_a_name():
     with pytest.raises(ValueError, match="name"):
         _plate().assert_clear_of("plate", _corridor(10))

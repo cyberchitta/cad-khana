@@ -285,7 +285,9 @@ the keep-out or not, is held only to no overlap. A seat that is not a
 plane (a countersink cone) cannot be named; exclude that part, as the
 second example does.
 
-`excluding` drops whole parts: a thin wall of the excluded part right
+`excluding` takes the same paths as `parts` — a part, or a sub-assembly
+for every part under it — and refuses an entry that names none of the
+parts held. It drops whole parts: a thin wall of the excluded part right
 beside the corridor is not held by the claim. Prefer excluding a
 **region** of the part (`excluding=["stage_1.sector_2@screw"]`), which
 drops only the material round the feature the corridor starts in and

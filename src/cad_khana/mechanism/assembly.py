@@ -935,7 +935,9 @@ class Assembly:
         operand (``part@region``, see ``with_region``), held as that
         part's material inside the region. ``excluding`` drops whole
         parts from that set, such as the part whose countersink the
-        corridor starts in; a region operand there keeps its part held
+        corridor starts in, named as ``parts`` names them (a sub-assembly
+        path drops every part under it); an entry naming none of the held
+        parts raises. A region operand there keeps its part held
         and drops only the material inside the region. An operand left
         with nothing fails the claim. The claim is one result, named
         ``clear_of:<name>>=<min_mm>``: ``value`` is the least distance
@@ -964,12 +966,15 @@ class Assembly:
         label = name or keepout
         excluded = tuple(excluding)
         less = tuple(e for e in excluded if REGION in e)
-        dropped = set(excluded) - set(less)
-        names = tuple(
-            n
-            for n in self._resolve_group((parts,) if isinstance(parts, str) else parts)
-            if n not in dropped
-        )
+        held = self._resolve_group((parts,) if isinstance(parts, str) else parts)
+        dropped = self._excluded(tuple(e for e in excluded if REGION not in e))
+        if stray := tuple(e for e, paths in dropped.items() if not paths & set(held)):
+            raise ValueError(
+                f"assert_clear_of({label!r}): excluding {', '.join(stray)} names "
+                "no part the claim holds — an entry is a part path or a "
+                "sub-assembly path under `parts`"
+            )
+        names = tuple(n for n in held if all(n not in p for p in dropped.values()))
         if not names:
             raise ValueError(f"assert_clear_of({label!r}): no part left to hold clear")
         for operand in (*names, *less):
@@ -1214,6 +1219,13 @@ class Assembly:
             if s.name == head:
                 return s.assembly._subassembly_at(rest) if rest else s
         raise KeyError(f"no sub-assembly named {head!r}")
+
+    def _excluded(self, entries: tuple[str, ...]) -> dict[str, set[str]]:
+        """Each ``excluding`` entry → the part paths it names, resolved as
+        ``parts`` is (a sub-assembly path names every part under it). The
+        caller refuses an entry naming none of the parts held: accepted,
+        it would drop nothing and say nothing."""
+        return {e: set(self._resolve_group((e,))) for e in entries}
 
     def _resolve_group(self, group: str | Iterable[str]) -> tuple[str, ...]:
         """A group selector → concrete part paths. A ``str`` is a dotted
